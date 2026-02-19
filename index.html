@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Siber Ekonomi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
+        body {
+            font-family: 'Orbitron', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            color: #e0e0e0;
+            overflow: hidden;
+        }
+        .glassmorphism {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .neon-text {
+            text-shadow: 0 0 5px #00f7ff, 0 0 10px #00f7ff, 0 0 20px #00f7ff;
+        }
+        .attack-circle {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #ff0000;
+            border-radius: 50%;
+            opacity: 0;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen p-4">
+    <div class="glassmorphism p-4 h-full w-full flex flex-col">
+        <div class="flex justify-between items-center mb-4">
+            <h1 class="text-2xl neon-text">SİBER EKONOMİ</h1>
+            <div class="flex items-center">
+                <span id="kredi" class="mr-2">0 Kredi</span>
+                <div class="h-4 w-4 bg-green-500 rounded-full mr-2"></div>
+                <span id="hacker-seviye">Hacker Grubu: 1</span>
+            </div>
+        </div>
+        <div class="flex-1 relative">
+            <svg id="world-map" class="w-full h-full" viewBox="0 0 1000 500"></svg>
+        </div>
+        <div class="flex justify-between mt-4">
+            <button id="hacker-al" class="glassmorphism p-2">Hacker Grubu Al (100 Kredi)</button>
+            <button id="veri-merkezi-kur" class="glassmorphism p-2">Veri Merkezi Kur (500 Kredi)</button>
+            <span id="veri-merkezi-seviye">Veri Merkezi: 0</span>
+        </div>
+    </div>
+    <script>
+        // Oyun durumu
+        const gameState = {
+            kredi: 0,
+            hackerSeviye: 1,
+            veriMerkeziSeviye: 0,
+            sonKayit: Date.now()
+        };
+
+        // LocalStorage'dan oyunu yükle
+        function loadGame() {
+            const savedState = localStorage.getItem('siberEkonomi');
+            if (savedState) {
+                Object.assign(gameState, JSON.parse(savedState));
+            }
+        }
+
+        // Oyunu LocalStorage'a kaydet
+        function saveGame() {
+            localStorage.setItem('siberEkonomi', JSON.stringify(gameState));
+        }
+
+        // Kredi hesaplama
+        function calculateKredi() {
+            const now = Date.now();
+            const elapsedSeconds = (now - gameState.sonKayit) / 1000;
+            gameState.sonKayit = now;
+
+            // Logaritmik kazanç formülü
+            const baseKazanc = 1;
+            const hackerMultiplier = Math.log(gameState.hackerSeviye + 1) * 0.5;
+            const veriMerkeziMultiplier = Math.log(gameState.veriMerkeziSeviye + 1) * 0.3;
+
+            gameState.kredi += baseKazanc * (1 + hackerMultiplier + veriMerkeziMultiplier) * elapsedSeconds;
+        }
+
+        // UI güncelleme
+        function updateUI() {
+            document.getElementById('kredi').textContent = `${Math.floor(gameState.kredi)} Kredi`;
+            document.getElementById('hacker-seviye').textContent = `Hacker Grubu: ${gameState.hackerSeviye}`;
+            document.getElementById('veri-merkezi-seviye').textContent = `Veri Merkezi: ${gameState.veriMerkeziSeviye}`;
+        }
+
+        // Dünya haritası oluşturma
+        function createWorldMap() {
+            const svg = document.getElementById('world-map');
+            const worldPath = "M100,100 L200,100 L200,200 L100,200 Z"; // Basit dünya haritası
+            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            path.setAttribute("d", worldPath);
+            path.setAttribute("fill", "#1a1a2e");
+            path.setAttribute("stroke", "#00f7ff");
+            path.setAttribute("stroke-width", "2");
+            svg.appendChild(path);
+
+            // Rastgele saldırı animasyonları
+            setInterval(() => {
+                const circle = document.createElement('div');
+                circle.className = 'attack-circle';
+                const x = Math.random() * 1000;
+                const y = Math.random() * 500;
+                circle.style.left = `${x}px`;
+                circle.style.top = `${y}px`;
+                document.body.appendChild(circle);
+
+                anime({
+                    targets: circle,
+                    opacity: [0, 1, 0],
+                    scale: [0, 1.5, 0],
+                    duration: 2000,
+                    easing: 'easeInOutQuad',
+                    complete: () => {
+                        circle.remove();
+                    }
+                });
+            }, 3000);
+        }
+
+        // Hacker grubu alma
+        document.getElementById('hacker-al').addEventListener('click', () => {
+            if (gameState.kredi >= 100) {
+                gameState.kredi -= 100;
+                gameState.hackerSeviye++;
+                updateUI();
+            }
+        });
+
+        // Veri merkezi kurma
+        document.getElementById('veri-merkezi-kur').addEventListener('click', () => {
+            if (gameState.kredi >= 500) {
+                gameState.kredi -= 500;
+                gameState.veriMerkeziSeviye++;
+                updateUI();
+            }
+        });
+
+        // Oyun döngüsü
+        function gameLoop() {
+            calculateKredi();
+            updateUI();
+            saveGame();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Başlat
+        loadGame();
+        createWorldMap();
+        gameLoop();
+    </script>
+</body>
+</html>
